@@ -1,0 +1,105 @@
+import UserModel from '../models/user.models.js';
+import jwt from 'jsonwebtoken';
+
+const generateTokens = (userId) => {
+
+    const accessToken = jwt.sign(
+        { userId },
+        process.env.ACCESS_TOKEN_SECRET,
+        { expiresIn: "15m" }
+    );
+
+    const refreshToken = jwt.sign(
+        { userId },
+        process.env.REFRESH_TOKEN_SECRET,
+        { expiresIn: "7d" }
+    );
+
+    return { accessToken, refreshToken };
+};
+
+const cookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+};
+
+const registerUser = async (req, res) => {
+    try {
+        const { name, email, password } = req.body;
+        if (!name || !password || !email) {
+            return res.status(400).json({ message: "Name and password are required" });
+        }
+
+        const existingUser = await UserModel.findOne({ name });
+        if (existingUser) {
+            return res.status(400).json({ message: "User already exists" });
+        }
+
+        const user = await UserModel.create({ name, email, password });
+
+        const { accessToken, refreshToken } = generateTokens(user._id);
+        user.refreshToken = refreshToken;
+        await user.save();
+
+        res.cookie("token", accessToken, { ...cookieOptions, maxAge: 15 * 60 * 1000 });
+        res.cookie("refreshToken", refreshToken, { ...cookieOptions, maxAge: 7 * 24 * 60 * 60 * 1000 });
+
+        res.status(201).json({ message: "User created successfully"});
+    } catch (error) {
+        res.status(500).json({ message: "error while registering user", error: error.message });
+    }
+};
+
+const loginUser = async (req, res) => {
+
+    try {
+        const { name, email, password } = req.body;
+        if (!name || !password || !email) {
+            return res.status(400).json({ message: "Name and password are required" });
+        }
+
+        const user = await UserModel.findOne({ name });
+        if (!user) {
+            return res.status(400).json({ message: "user not found" });
+        }
+
+        if (password !== user.password) {
+            return res.status(400).json({ message: "invalid password" });
+        }
+
+        const { accessToken, refreshToken } = generateTokens(user._id);
+
+        user.refreshToken = refreshToken;
+        await user.save();
+
+        res.cookie("token", accessToken, { ...cookieOptions, maxAge: 15 * 60 * 1000 });
+        res.cookie("refreshToken", refreshToken, { ...cookieOptions, maxAge: 7 * 24 * 60 * 60 * 1000 });
+
+        res.status(200).json({ message: "logged in successfully"});
+    } catch (error) {
+        res.status(500).json({ message: "error while logging in", error: error.message });
+    }
+};
+
+const logout = (req, res) => {
+    const cookieOptions = {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+    };
+
+    res.clearCookie("token", cookieOptions);
+    res.clearCookie("refreshToken", cookieOptions);
+    
+    return res.status(200).json({ message: "Logged out successfully" });
+};
+
+const getMe = async (req, res) => {
+    res.status(200).json(req.user.userId);
+};
+
+export default {
+    registerUser,
+    loginUser,
+    logout,
+    getMe
+};
