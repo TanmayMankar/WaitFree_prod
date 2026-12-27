@@ -18,9 +18,12 @@ const generateTokens = (userId) => {
     return { accessToken, refreshToken };
 };
 
+const isProduction = process.env.NODE_ENV === "production";
+
 const cookieOptions = {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+  httpOnly: true,
+  secure: isProduction,                 // true on Render (HTTPS), false on localhost
+  sameSite: isProduction ? "none" : "lax", // "none" for Vercel <-> Render
 };
 
 const registerUser = async (req, res) => {
