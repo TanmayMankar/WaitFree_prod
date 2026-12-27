@@ -1,6 +1,7 @@
 import RoomModel from "../models/room.models.js";
 import RoomMemberModel from "../models/member.models.js";
 import { io } from "../../server.js";
+import { sendPushAlert } from "../../utils/sendPush.js";
 
 const createRoom = async (req, res) => {
     try {
@@ -223,6 +224,35 @@ const nextMember = async (req, res) => {
         room.currentNumber = next.memberNumber;
         await room.save();
 
+        RoomMemberModel.find({
+            roomId: room._id,
+            status: "active",
+            memberNumber: { $gte: room.currentNumber },
+        })
+            .sort({ memberNumber: 1 })
+            .limit(6)
+            .then((upcomingMembers) => {
+                const nowServing = upcomingMembers[0];
+                const fiveAhead = upcomingMembers[5];
+
+                if (nowServing?.pushSubscription) {
+                    sendPushAlert(
+                        nowServing.pushSubscription,
+                        `It's your turn at ${room.name}!`,
+                        `Token #${nowServing.memberNumber} is now being served.`
+                    ).catch(() => {});
+                }
+
+                if (fiveAhead?.pushSubscription) {
+                    sendPushAlert(
+                        fiveAhead.pushSubscription,
+                        `Almost your turn at ${room.name}`,
+                        `Only 5 active people ahead of token #${fiveAhead.memberNumber}.`
+                    ).catch(() => {});
+                }
+            })
+            .catch(() => {});
+
         io.to(room.code).emit("roomUpdated", {
             currentNumber: room.currentNumber,
             currentMemberName: next.userId?.name || next.name || null,
@@ -234,6 +264,33 @@ const nextMember = async (req, res) => {
     } catch (error) {
         return res.status(500).json({
             message: "Internal server error",
+            error: error.message,
+        });
+    }
+};
+
+const saveSubscription = async (req, res) => {
+    try {
+        const { subscription } = req.body;
+        const userId = req.user.userId;
+
+        if (!subscription) {
+            return res.status(400).json({ message: "subscription is required" });
+        }
+
+        const member = await RoomMemberModel.findOne({ userId, status: "active" });
+
+        if (!member) {
+            return res.status(404).json({ message: "No active room membership found" });
+        }
+
+        member.pushSubscription = subscription;
+        await member.save();
+
+        return res.status(200).json({ message: "Subscription saved" });
+    } catch (error) {
+        return res.status(500).json({
+            message: "error while saving subscription",
             error: error.message,
         });
     }
@@ -337,6 +394,7 @@ export default {
     add,
     join,
     nextMember,
+    saveSubscription,
     getMyRoom,
     getRoom,
     exit

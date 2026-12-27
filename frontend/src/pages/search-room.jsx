@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import api from "../api/api";
 import { socket } from "../socket.js";
+import { subscribeToPush } from "../utils/subscribePush";
 
 const SearchRoom = () => {
   const navigate = useNavigate();
@@ -15,6 +16,12 @@ const SearchRoom = () => {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const alertSentRef = useRef({ soon: false, now: false });
+  const audioRef = useRef(null);
+
+  const peopleAhead =
+    myNumber !== null ? Math.max(0, myNumber - currentNumber) : null;
 
   const fetchRoom = async (codeToFetch) => {
     const trimmedCode = codeToFetch?.trim();
@@ -77,6 +84,72 @@ const SearchRoom = () => {
     };
   }, [room?.code]);
 
+  // Alert: Sound (/ding.mp3) + Vibration when turn is close or arrives
+  useEffect(() => {
+    if (myNumber === null || !room?.code) return;
+
+    if (peopleAhead > 5) {
+      alertSentRef.current = { soon: false, now: false };
+      return;
+    }
+
+    const playChime = () => {
+      try {
+        if (!audioRef.current) {
+          audioRef.current = new Audio("/ding.mp3");
+        }
+        audioRef.current.currentTime = 0;
+        audioRef.current.play().catch(() => {
+          // Mobile browsers may block audio until user taps the page
+        });
+      } catch {
+        // Ignore playback errors
+      }
+    };
+
+    if (peopleAhead > 0 && peopleAhead <= 5 && !alertSentRef.current.soon) {
+      alertSentRef.current.soon = true;
+      playChime();
+      navigator.vibrate?.([150, 80, 150]);
+    }
+
+    if (peopleAhead === 0 && !alertSentRef.current.now) {
+      alertSentRef.current.now = true;
+      playChime();
+      navigator.vibrate?.([300, 100, 300, 100, 300]);
+    }
+  }, [peopleAhead, myNumber, room?.code]);
+
+  // Keep mobile screen awake while actively tracking a queue
+  useEffect(() => {
+    if (!room?.code || !("wakeLock" in navigator)) return;
+
+    let wakeLock = null;
+
+    const requestWakeLock = async () => {
+      try {
+        wakeLock = await navigator.wakeLock.request("screen");
+      } catch {
+        // Ignore if unsupported or battery saver is active
+      }
+    };
+
+    requestWakeLock();
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        requestWakeLock();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      wakeLock?.release().catch(() => { });
+    };
+  }, [room?.code]);
+
   const handleSearch = async (e) => {
     e.preventDefault();
     await fetchRoom(code);
@@ -90,6 +163,7 @@ const SearchRoom = () => {
       const res = await api.post("/room/join", { code: code });
       setMessage(res.data.message);
       await fetchRoom(room.code);
+      subscribeToPush().catch(() => {});
     } catch (err) {
       setError(err.response?.data?.message || "Could not join room");
     }
@@ -104,10 +178,17 @@ const SearchRoom = () => {
       setMessage(res.data.message);
       setRoom(null);
       setMyNumber(null);
+      alertSentRef.current = { soon: false, now: false };
     } catch (err) {
       setError(err.response?.data?.message);
     }
   };
+
+  useEffect(() => {
+    if (myNumber !== null && currentNumber > myNumber) {
+      handleExit();
+    }
+  }, [currentNumber, myNumber]);
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-100">
@@ -121,12 +202,12 @@ const SearchRoom = () => {
               <h1 className="text-xl font-bold text-gray-800">
                 Search Room
               </h1>
-                <button
-                  onClick={() => navigate("/")}
-                  className="text-sm text-blue-600 hover:underline"
-                >
-                  Back
-                </button>
+              <button
+                onClick={() => navigate("/")}
+                className="text-sm text-blue-600 hover:underline"
+              >
+                Back
+              </button>
             </div>
           )}
           {!myNumber && (
@@ -162,6 +243,19 @@ const SearchRoom = () => {
 
           {room && (
             <div className="space-y-4 pt-4">
+              {peopleAhead === 0 && (
+                <div className="rounded-lg border border-emerald-400 bg-emerald-50 px-4 py-2.5 text-center text-sm font-semibold text-emerald-700 animate-pulse">
+                  It&apos;s your turn! Please proceed to the counter.
+                </div>
+              )}
+
+              {peopleAhead !== null && peopleAhead > 0 && peopleAhead <= 5 && (
+                <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-center text-sm font-medium text-amber-800">
+                  Get ready! Only {peopleAhead}{" "}
+                  {peopleAhead === 1 ? "person" : "people"} ahead of you.
+                </div>
+              )}
+
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-lg font-semibold text-gray-800">
@@ -199,10 +293,12 @@ const SearchRoom = () => {
               </div>
 
               {myNumber ? (
-                <p className="text-sm text-center text-gray-700">
-                  People ahead of you:{myNumber - currentNumber}
-                  <span className="font-semibold">{room.peopleAhead}</span>
-                </p>
+                peopleAhead > 0 && (
+                  <p className="text-sm text-center text-gray-700">
+                    People ahead of you:{" "}
+                    <span className="font-semibold">{peopleAhead}</span>
+                  </p>
+                )
               ) : (
                 <button
                   onClick={handleJoin}

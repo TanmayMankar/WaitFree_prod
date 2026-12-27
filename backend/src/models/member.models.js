@@ -29,6 +29,10 @@ const roomMemberSchema = new mongoose.Schema(
       enum: ['active', 'left'],
       default: 'active',
     },
+    pushSubscription: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
+    },
   },
   { timestamps: true }
 );
