@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 
 const connectDB = async () => {
     try {
-        const conn = await mongoose.connect("mongodb+srv://Tanmay_Mankar:rXLzkcpeAGZ3tnXE@cluster0.ihmqzvy.mongodb.net/auth_db");
+        const conn = await mongoose.connect(process.env.MONGO_URL);
         console.log("connected to MongoDB");
     } catch (error) {
         console.log(error);
