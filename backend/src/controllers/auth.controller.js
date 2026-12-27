@@ -33,7 +33,7 @@ const registerUser = async (req, res) => {
             return res.status(400).json({ message: "Name and password are required" });
         }
 
-        const existingUser = await UserModel.findOne({ name });
+        const existingUser = await UserModel.findOne({ email });
         if (existingUser) {
             return res.status(400).json({ message: "User already exists" });
         }
@@ -48,8 +48,28 @@ const registerUser = async (req, res) => {
         res.cookie("refreshToken", refreshToken, { ...cookieOptions, maxAge: 7 * 24 * 60 * 60 * 1000 });
 
         res.status(201).json({ message: "User created successfully"});
-    } catch (error) {
-        res.status(500).json({ message: "error while registering user", error: error.message });
+    } catch (err) {
+        if (err.name === 'ValidationError') {
+            const errors = Object.values(err.errors).map((e) => ({
+              field: e.path,
+              message: e.message,
+            }));
+        
+            return res.status(400).json({
+              success: false,
+              errors,
+            });
+          }
+        
+          // Handle duplicate email error (MongoDB code 11000)
+          if (err.code === 11000) {
+            return res.status(409).json({
+              success: false,
+              errors: [{ field: 'email', message: 'Email is already registered' }],
+            });
+          }
+
+          res.status(500).json({ success: false, message: 'Server error' });
     }
 };
 
@@ -58,12 +78,16 @@ const loginUser = async (req, res) => {
     try {
         const { name, email, password } = req.body;
         if (!name || !password || !email) {
-            return res.status(400).json({ message: "Name and password are required" });
+            return res.status(400).json({ message: "All fields are required" });
         }
 
-        const user = await UserModel.findOne({ name });
+        const user = await UserModel.findOne({ email });
         if (!user) {
             return res.status(400).json({ message: "user not found" });
+        }
+
+        if (name !== user.name) {
+            return res.status(400).json({ message: "invalid name" });
         }
 
         if (password !== user.password) {
@@ -79,8 +103,19 @@ const loginUser = async (req, res) => {
         res.cookie("refreshToken", refreshToken, { ...cookieOptions, maxAge: 7 * 24 * 60 * 60 * 1000 });
 
         res.status(200).json({ message: "logged in successfully"});
-    } catch (error) {
-        res.status(500).json({ message: "error while logging in", error: error.message });
+    } catch (err) {
+        if (err.name === 'ValidationError') {
+            const errors = Object.values(err.errors).map((e) => ({
+              field: e.path,
+              message: e.message,
+            }));
+        
+            return res.status(400).json({
+              success: false,
+              errors,
+            });
+          }
+          res.status(500).json({ success: false, message: 'Server error' });
     }
 };
 

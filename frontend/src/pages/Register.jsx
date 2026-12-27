@@ -6,22 +6,33 @@ const Register = () => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState({});
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
+    setError({});
     setLoading(true);
 
     try {
       const res = await api.post("/auth/register", { name, email, password });
-      console.log("Registered:", res.data);
       navigate("/");
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong");
+      const data = err.response?.data;
+
+      if (data?.errors?.length) {
+        // Convert [{ field: "email", message: "..." }] into { email: "..." }
+        const fieldErrors = {};
+        data.errors.forEach((item) => {
+          fieldErrors[item.field] = item.message;
+        });
+        setError(fieldErrors);
+      } else {
+        // Fallback for 500 errors, network issues, or single message errors
+        setError({ general: data?.message || "Something went wrong" });
+      }
     } finally {
       setLoading(false);
     }
@@ -45,10 +56,8 @@ const Register = () => {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {error && (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-600">
-              {error}
-            </div>
+          {error.general && (
+            <p className="text-red-500 text-sm">{error.general}</p>
           )}
 
           <div>
@@ -58,11 +67,17 @@ const Register = () => {
             <input
               type="text"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                setError((prev) => ({ ...prev, name: "" })); // Clear error on typing
+              }}
               required
               className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-950 placeholder-zinc-400 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-500/10 transition-all font-medium"
               placeholder="Enter your name"
             />
+            {error.name && (
+              <p className="text-red-500 text-xs mt-1">{error.name}</p>
+            )}
           </div>
 
           <div>
@@ -72,11 +87,17 @@ const Register = () => {
             <input
               type="text"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setError((prev) => ({ ...prev, email: "" })); // Clear error on typing
+              }}
               required
               className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-950 placeholder-zinc-400 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-500/10 transition-all font-medium"
               placeholder="you@example.com"
             />
+            {error.email && (
+              <p className="text-red-500 text-xs mt-1">{error.email}</p>
+            )}
           </div>
 
           <div>
@@ -86,11 +107,17 @@ const Register = () => {
             <input
               type="password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setError((prev) => ({ ...prev, password: "" })); // Clear error on typing
+              }}
               required
               className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-950 placeholder-zinc-400 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-500/10 transition-all font-medium"
               placeholder="••••••••"
             />
+            {error.password && (
+              <p className="text-red-500 text-xs mt-1">{error.password}</p>
+            )}
           </div>
 
           <button

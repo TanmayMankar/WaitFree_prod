@@ -11,6 +11,7 @@ const CreateRoom = () => {
   const [room, setRoom] = useState(null);
   const [currentMemberName, setCurrentMemberName] = useState(null);
   const [currentNumber, setCurrentNumber] = useState(0);
+  const [addedMemberNumber, setAddedMemberNumber] = useState(null);
 
   // Create form state
   const [form, setForm] = useState({ name: "", code: "", limit: 50 });
@@ -90,6 +91,7 @@ const CreateRoom = () => {
       const res = await api.post("/room/next");
       const member = res.data.member;
       setMessage(res.data.message);
+      setAddedMemberNumber(null);
     } catch (err) {
       setError(err.response?.data?.message || "No more active members");
     }
@@ -104,6 +106,7 @@ const CreateRoom = () => {
       const res = await api.post("/room/add", { name: offlineName.trim() });
       setOfflineName("");
       setMessage(res.data.message);
+      setAddedMemberNumber(res.data.memberNumber);
     } catch (err) {
       setError(err.response?.data?.message || "Could not add member");
     }
@@ -142,6 +145,11 @@ const CreateRoom = () => {
             {message && (
               <p className="text-sm text-green-700 bg-green-50 p-2.5 rounded-lg">
                 {message}
+              </p>
+            )}
+            {addedMemberNumber && (
+              <p className="text-sm text-green-700 bg-green-50 p-2.5 rounded-lg">
+                at #{addedMemberNumber}
               </p>
             )}
             {!room && (
