@@ -45,7 +45,6 @@ const CreateRoom = () => {
     fetchMyRoom();
   }, []);
 
-
   useEffect(() => {
     if (!room?.code) return;
 
@@ -127,47 +126,59 @@ const CreateRoom = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-100">
+    <div className="min-h-screen flex flex-col bg-zinc-50 text-zinc-900">
       <Navbar />
 
-      <main className="flex-1 flex flex-col items-center justify-center px-4 py-8">
-        <div className="w-full max-w-md bg-white p-6 rounded-xl shadow-md space-y-5">
-          <div className="flex items-center justify-between">
-            <h1 className="text-xl font-bold text-gray-800">
-              {room ? room.name : "Create Room"}
-            </h1>
+      <main className="flex-1 flex flex-col items-center justify-center px-4 py-12">
+        <div className="w-full max-w-md bg-white border border-zinc-200/80 p-7 sm:p-8 rounded-3xl shadow-sm space-y-6">
+          {/* Header */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">
+                {room ? room.name : "Create Room"}
+              </h1>
+            </div>
 
-            {error && (
-              <p className="text-sm text-red-600 bg-red-50 p-2.5 rounded-lg">
-                {error}
-              </p>
-            )}
-            {message && (
-              <p className="text-sm text-green-700 bg-green-50 p-2.5 rounded-lg">
-                {message}
-              </p>
-            )}
-            {addedMemberNumber && (
-              <p className="text-sm text-green-700 bg-green-50 p-2.5 rounded-lg">
-                at #{addedMemberNumber}
-              </p>
-            )}
             {!room && (
               <button
                 onClick={() => navigate("/")}
-                className="text-sm text-blue-600 hover:underline"
+                className="text-xs font-medium text-zinc-500 hover:text-zinc-900 px-3.5 py-1.5 rounded-full border border-zinc-200 hover:border-zinc-300 transition-colors cursor-pointer"
               >
                 Back
               </button>
             )}
           </div>
 
+          {/* Feedback Messages */}
+          {(error || message || addedMemberNumber) && (
+            <div className="space-y-2">
+              {error && (
+                <p className="text-xs font-medium text-red-700 bg-red-50 border border-red-200/70 px-4 py-2.5 rounded-2xl text-center">
+                  {error}
+                </p>
+              )}
+              {message && (
+                <p className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-4 py-2.5 rounded-2xl text-center">
+                  {message}
+                </p>
+              )}
+              {addedMemberNumber && (
+                <p className="text-xs font-medium text-emerald-800 bg-emerald-50/70 border border-emerald-200/60 px-4 py-2 rounded-2xl text-center">
+                  Added at token <span className="font-semibold">#{addedMemberNumber}</span>
+                </p>
+              )}
+            </div>
+          )}
+
           {loading ? (
-            <p className="text-sm text-gray-500 text-center py-6">Loading...</p>
+            <div className="flex flex-col items-center justify-center gap-3 py-10">
+              <div className="w-6 h-6 rounded-full border-2 border-zinc-200 border-t-emerald-600 animate-spin" />
+              <p className="text-sm font-medium text-zinc-500">Loading...</p>
+            </div>
           ) : !room ? (
             <form onSubmit={handleCreateRoom} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-zinc-600">
                   Room Name
                 </label>
                 <input
@@ -176,12 +187,12 @@ const CreateRoom = () => {
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   placeholder="e.g. Morning OPD"
-                  className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full bg-zinc-50 border border-zinc-200 rounded-2xl px-4 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition"
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-zinc-600">
                   Room Code
                 </label>
                 <input
@@ -190,12 +201,12 @@ const CreateRoom = () => {
                   value={form.code}
                   onChange={(e) => setForm({ ...form, code: e.target.value })}
                   placeholder="e.g. OPD101"
-                  className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full bg-zinc-50 border border-zinc-200 rounded-2xl px-4 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition"
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-zinc-600">
                   Member Limit
                 </label>
                 <input
@@ -204,66 +215,73 @@ const CreateRoom = () => {
                   required
                   value={form.limit}
                   onChange={(e) => setForm({ ...form, limit: e.target.value })}
-                  className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full bg-zinc-50 border border-zinc-200 rounded-2xl px-4 py-2.5 text-sm text-zinc-900 focus:outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition"
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full bg-blue-600 text-white py-2 rounded-lg font-medium hover:bg-blue-700"
+                className="w-full mt-2 bg-emerald-600 text-white py-3 px-6 rounded-full text-sm font-medium hover:bg-emerald-700 active:scale-[0.99] transition-all shadow-sm shadow-emerald-600/20 cursor-pointer"
               >
                 Create Room
               </button>
             </form>
           ) : (
             <div className="space-y-5">
-              <div className="bg-blue-50 rounded-xl p-4 text-center space-y-1">
-                <p className="text-xs uppercase tracking-wide text-blue-700 font-semibold">
+              {/* Now Serving Card */}
+              <div className="bg-zinc-50 border border-zinc-200/80 rounded-2xl p-6 text-center space-y-2">
+                <p className="text-[11px] uppercase tracking-widest text-emerald-600 font-semibold">
                   Now Serving
                 </p>
-                <p className="text-4xl font-bold text-blue-900">
+                <p className="text-5xl font-bold tracking-tight text-zinc-900">
                   #{currentNumber}
                 </p>
-                <p className="text-sm text-gray-700">
+                <p className="text-sm font-medium text-zinc-600">
                   {currentMemberName || "No one serving yet"}
                 </p>
-                <p className="text-xs text-gray-600 pt-1">
-                  Room Code:{" "}
-                  <span className="font-semibold text-gray-800">
-                    {room.code}
+                <div className="pt-2">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs bg-white border border-zinc-200 text-zinc-600">
+                    Room Code:
+                    <span className="font-semibold text-zinc-900">
+                      {room.code}
+                    </span>
                   </span>
-                </p>
+                </div>
               </div>
 
+              {/* Next Member Button */}
               <button
                 onClick={handleNext}
-                className="w-full bg-blue-600 text-white py-2.5 rounded-lg font-medium hover:bg-blue-700"
+                className="w-full bg-emerald-600 text-white py-3 px-6 rounded-full text-sm font-medium hover:bg-emerald-700 active:scale-[0.99] transition-all shadow-sm shadow-emerald-600/20 cursor-pointer"
               >
                 Next Member
               </button>
 
+              {/* Walk-in Form */}
               <form onSubmit={handleAddOffline} className="flex gap-2">
                 <input
                   type="text"
                   value={offlineName}
                   onChange={(e) => setOfflineName(e.target.value)}
                   placeholder="Walk-in member name"
-                  className="flex-1 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400"
+                  className="flex-1 bg-zinc-50 border border-zinc-200 rounded-full px-4 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition"
                 />
                 <button
                   type="submit"
-                  className="bg-gray-800 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-900"
+                  className="bg-zinc-900 text-white px-5 py-2.5 rounded-full text-sm font-medium hover:bg-zinc-800 active:scale-[0.99] transition-all cursor-pointer"
                 >
                   Add
                 </button>
               </form>
 
-              <button
-                onClick={handleDeleteRoom}
-                className="w-full bg-red-600 text-white py-2 rounded-lg text-sm font-medium hover:bg-red-700"
-              >
-                Delete Room
-              </button>
+              <div className="pt-2 border-t border-zinc-100">
+                <button
+                  onClick={handleDeleteRoom}
+                  className="w-full bg-white text-red-600 border border-red-200 py-2.5 px-6 rounded-full text-sm font-medium hover:bg-red-50 hover:border-red-300 active:scale-[0.99] transition-all cursor-pointer"
+                >
+                  Delete Room
+                </button>
+              </div>
             </div>
           )}
         </div>
